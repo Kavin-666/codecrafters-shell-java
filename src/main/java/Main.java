@@ -55,6 +55,11 @@ public class Main {
                 }
             }
 
+            // pwd builtin
+            else if (command.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+            }
+
             // type builtin
             else if (command.equals("type")) {
 
@@ -66,7 +71,8 @@ public class Main {
 
                 if (target.equals("echo")
                         || target.equals("exit")
-                        || target.equals("type")) {
+                        || target.equals("type")
+                        || target.equals("pwd")) {
 
                     System.out.println(target + " is a shell builtin");
                 } else {
@@ -96,8 +102,10 @@ public class Main {
 
                 Process process = pb.start();
 
-                BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(process.getInputStream()));
+                BufferedReader reader =
+                        new BufferedReader(
+                                new InputStreamReader(
+                                        process.getInputStream()));
 
                 String line;
 
