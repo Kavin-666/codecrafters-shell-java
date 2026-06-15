@@ -28,10 +28,10 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
-        Path currentDirectory =
-                Paths.get(System.getProperty("user.dir"))
-                        .toAbsolutePath()
-                        .normalize();
+        Path currentDirectory = Paths.get(
+                System.getProperty("user.dir"))
+                .toAbsolutePath()
+                .normalize();
 
         while (true) {
 
@@ -75,9 +75,17 @@ public class Main {
                 String target = tokens[1];
                 Path newPath;
 
-                if (Paths.get(target).isAbsolute()) {
+                if (target.equals("~")) {
+
+                    String home = System.getenv("HOME");
+                    newPath = Paths.get(home);
+
+                } else if (Paths.get(target).isAbsolute()) {
+
                     newPath = Paths.get(target);
+
                 } else {
+
                     newPath = currentDirectory.resolve(target);
                 }
 
@@ -92,8 +100,7 @@ public class Main {
                 } else {
 
                     System.out.println(
-                            "cd: "
-                                    + target
+                            "cd: " + target
                                     + ": No such file or directory");
                 }
             }
