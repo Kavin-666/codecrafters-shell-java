@@ -14,7 +14,9 @@ public class Main {
         for (String dir : pathEnv.split(File.pathSeparator)) {
             Path path = Paths.get(dir, command);
 
-            if (Files.exists(path) && Files.isExecutable(path)) {
+            if (Files.exists(path)
+                    && Files.isRegularFile(path)
+                    && Files.isExecutable(path)) {
                 return path.toString();
             }
         }
@@ -27,7 +29,9 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         Path currentDirectory =
-                Paths.get(System.getProperty("user.dir"));
+                Paths.get(System.getProperty("user.dir"))
+                        .toAbsolutePath()
+                        .normalize();
 
         while (true) {
 
@@ -49,7 +53,7 @@ public class Main {
 
             // echo
             else if (command.equals("echo")) {
-                if (tokens.length > 1) {
+                if (input.length() > 5) {
                     System.out.println(input.substring(5));
                 } else {
                     System.out.println();
@@ -58,7 +62,7 @@ public class Main {
 
             // pwd
             else if (command.equals("pwd")) {
-                System.out.println(currentDirectory.toAbsolutePath());
+                System.out.println(currentDirectory);
             }
 
             // cd
@@ -69,17 +73,28 @@ public class Main {
                 }
 
                 String target = tokens[1];
-                Path newPath = Paths.get(target);
+                Path newPath;
+
+                if (Paths.get(target).isAbsolute()) {
+                    newPath = Paths.get(target);
+                } else {
+                    newPath = currentDirectory.resolve(target);
+                }
+
+                newPath = newPath.normalize();
 
                 if (Files.exists(newPath)
                         && Files.isDirectory(newPath)) {
 
-                    currentDirectory = newPath.toAbsolutePath();
+                    currentDirectory =
+                            newPath.toAbsolutePath().normalize();
+
                 } else {
 
                     System.out.println(
-                            "cd: " + target +
-                            ": No such file or directory");
+                            "cd: "
+                                    + target
+                                    + ": No such file or directory");
                 }
             }
 
@@ -100,6 +115,7 @@ public class Main {
 
                     System.out.println(
                             target + " is a shell builtin");
+
                 } else {
 
                     String executable =
