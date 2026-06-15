@@ -8,15 +8,33 @@ public class Main {
             System.out.print("$ ");
 
             String input = scanner.nextLine();
+            String[] parts = input.split(" ", 2);
 
-            if (input.equals("exit")) {
+            String command = parts[0];
+
+            if (command.equals("exit")) {
                 break;
             }
 
-            if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
-            } else {
-                System.out.println(input + ": command not found");
+            if (command.equals("echo")) {
+                System.out.println(parts.length > 1 ? parts[1] : "");
+            }
+
+            else if (command.equals("type")) {
+                String arg = parts.length > 1 ? parts[1] : "";
+
+                if (arg.equals("echo") ||
+                    arg.equals("exit") ||
+                    arg.equals("type")) {
+
+                    System.out.println(arg + " is a shell builtin");
+                } else {
+                    System.out.println(arg + ": not found");
+                }
+            }
+
+            else {
+                System.out.println(command + ": command not found");
             }
         }
     }
