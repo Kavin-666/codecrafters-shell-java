@@ -11,9 +11,7 @@ public class Main {
             return null;
         }
 
-        String[] directories = pathEnv.split(File.pathSeparator);
-
-        for (String dir : directories) {
+        for (String dir : pathEnv.split(File.pathSeparator)) {
             Path path = Paths.get(dir, command);
 
             if (Files.exists(path) && Files.isExecutable(path)) {
@@ -28,6 +26,9 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
+        Path currentDirectory =
+                Paths.get(System.getProperty("user.dir"));
+
         while (true) {
 
             System.out.print("$ ");
@@ -41,12 +42,12 @@ public class Main {
             String[] tokens = input.split(" ");
             String command = tokens[0];
 
-            // exit builtin
+            // exit
             if (command.equals("exit")) {
                 break;
             }
 
-            // echo builtin
+            // echo
             else if (command.equals("echo")) {
                 if (tokens.length > 1) {
                     System.out.println(input.substring(5));
@@ -55,12 +56,34 @@ public class Main {
                 }
             }
 
-            // pwd builtin
+            // pwd
             else if (command.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory.toAbsolutePath());
             }
 
-            // type builtin
+            // cd
+            else if (command.equals("cd")) {
+
+                if (tokens.length < 2) {
+                    continue;
+                }
+
+                String target = tokens[1];
+                Path newPath = Paths.get(target);
+
+                if (Files.exists(newPath)
+                        && Files.isDirectory(newPath)) {
+
+                    currentDirectory = newPath.toAbsolutePath();
+                } else {
+
+                    System.out.println(
+                            "cd: " + target +
+                            ": No such file or directory");
+                }
+            }
+
+            // type
             else if (command.equals("type")) {
 
                 if (tokens.length < 2) {
@@ -72,17 +95,22 @@ public class Main {
                 if (target.equals("echo")
                         || target.equals("exit")
                         || target.equals("type")
-                        || target.equals("pwd")) {
+                        || target.equals("pwd")
+                        || target.equals("cd")) {
 
-                    System.out.println(target + " is a shell builtin");
+                    System.out.println(
+                            target + " is a shell builtin");
                 } else {
 
-                    String executable = findExecutable(target);
+                    String executable =
+                            findExecutable(target);
 
                     if (executable != null) {
-                        System.out.println(target + " is " + executable);
+                        System.out.println(
+                                target + " is " + executable);
                     } else {
-                        System.out.println(target + ": not found");
+                        System.out.println(
+                                target + ": not found");
                     }
                 }
             }
@@ -90,14 +118,19 @@ public class Main {
             // external commands
             else {
 
-                String executable = findExecutable(command);
+                String executable =
+                        findExecutable(command);
 
                 if (executable == null) {
-                    System.out.println(command + ": command not found");
+                    System.out.println(
+                            command + ": command not found");
                     continue;
                 }
 
-                ProcessBuilder pb = new ProcessBuilder(tokens);
+                ProcessBuilder pb =
+                        new ProcessBuilder(tokens);
+
+                pb.directory(currentDirectory.toFile());
                 pb.redirectErrorStream(true);
 
                 Process process = pb.start();
