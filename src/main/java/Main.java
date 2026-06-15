@@ -1,16 +1,23 @@
 import java.io.*;
+import java.nio.file.*;
 import java.util.*;
 
 public class Main {
 
-    private static File findExecutable(String command) {
+    private static String findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
 
-        for (String dir : pathEnv.split(File.pathSeparator)) {
-            File file = new File(dir, command);
+        if (pathEnv == null) {
+            return null;
+        }
 
-            if (file.exists() && file.isFile() && file.canExecute()) {
-                return file;
+        String[] directories = pathEnv.split(File.pathSeparator);
+
+        for (String dir : directories) {
+            Path path = Paths.get(dir, command);
+
+            if (Files.exists(path) && Files.isExecutable(path)) {
+                return path.toString();
             }
         }
 
@@ -27,25 +34,35 @@ public class Main {
 
             String input = scanner.nextLine();
 
+            if (input.isEmpty()) {
+                continue;
+            }
+
             String[] tokens = input.split(" ");
             String command = tokens[0];
 
-            
+            // exit builtin
             if (command.equals("exit")) {
                 break;
             }
 
-            
+            // echo builtin
             else if (command.equals("echo")) {
-                System.out.println(
-                    input.length() > 5 ? input.substring(5) : ""
-                );
+                if (tokens.length > 1) {
+                    System.out.println(input.substring(5));
+                } else {
+                    System.out.println();
+                }
             }
 
-            
+            // type builtin
             else if (command.equals("type")) {
 
-                String target = tokens.length > 1 ? tokens[1] : "";
+                if (tokens.length < 2) {
+                    continue;
+                }
+
+                String target = tokens[1];
 
                 if (target.equals("echo")
                         || target.equals("exit")
@@ -54,45 +71,36 @@ public class Main {
                     System.out.println(target + " is a shell builtin");
                 } else {
 
-                    File executable = findExecutable(target);
+                    String executable = findExecutable(target);
 
                     if (executable != null) {
-                        System.out.println(
-                            target + " is " +
-                            executable.getAbsolutePath()
-                        );
+                        System.out.println(target + " is " + executable);
                     } else {
                         System.out.println(target + ": not found");
                     }
                 }
             }
 
-            
+            // external commands
             else {
 
-                File executable = findExecutable(command);
+                String executable = findExecutable(command);
 
                 if (executable == null) {
                     System.out.println(command + ": command not found");
                     continue;
                 }
 
-                List<String> cmd = new ArrayList<>();
-                cmd.add(executable.getAbsolutePath());
+                ProcessBuilder pb = new ProcessBuilder(tokens);
+                pb.redirectErrorStream(true);
 
-                for (int i = 1; i < tokens.length; i++) {
-                    cmd.add(tokens[i]);
-                }
-
-                ProcessBuilder pb = new ProcessBuilder(cmd);
                 Process process = pb.start();
 
-                BufferedReader reader =
-                        new BufferedReader(
-                                new InputStreamReader(
-                                        process.getInputStream()));
+                BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(process.getInputStream()));
 
                 String line;
+
                 while ((line = reader.readLine()) != null) {
                     System.out.println(line);
                 }
