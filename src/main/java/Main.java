@@ -524,8 +524,12 @@ public class Main {
                                 if (isBackground) {
                                     // Background job: print job number and PID, don't wait
                                     long pid = p.pid();
-                                    int jobId = backgroundJobs.isEmpty() ? 1 : backgroundJobs.get(backgroundJobs.size() - 1).id + 1;
+                                    int jobId = 1;
+                                    Set<Integer> usedIds = new HashSet<>();
+                                    for (Job j : backgroundJobs) usedIds.add(j.id);
+                                    while (usedIds.contains(jobId)) jobId++;
                                     backgroundJobs.add(new Job(jobId, pid, p, input, "Running"));
+                                    backgroundJobs.sort((j1, j2) -> Integer.compare(j1.id, j2.id));
                                     originalOut.println("[" + jobId + "] " + pid);
                                 } else {
                                     p.waitFor();
