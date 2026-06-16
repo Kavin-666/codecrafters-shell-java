@@ -2,43 +2,43 @@ import java.io.*;
 
 public class Main {
 
-    private static String complete(String input) {
-        if (input.equals("ech")) return "echo ";
-        if (input.equals("exi")) return "exit ";
-        return input;
+    private static String complete(String s) {
+        if (s.equals("ech")) return "echo ";
+        if (s.equals("exi")) return "exit ";
+        return s;
     }
 
     public static void main(String[] args) throws Exception {
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
 
-        StringBuilder buffer = new StringBuilder();
+        StringBuilder buf = new StringBuilder();
 
         while (true) {
 
             System.out.print("$ ");
             System.out.flush();
 
-            buffer.setLength(0);
+            buf.setLength(0);
 
             while (true) {
 
-                int ch = reader.read();
-                if (ch == -1 || ch == '\n') break;
+                int c = br.read();
 
-                if (ch == '\t') {
+                if (c == -1 || c == '\n') break;
 
-                    buffer = new StringBuilder(complete(buffer.toString()));
+                if (c == '\t') {
+                    buf = new StringBuilder(complete(buf.toString()));
 
-                    System.out.print("\r$ " + buffer);
+                    System.out.print("\r$ " + buf);
                     System.out.flush();
                     continue;
                 }
 
-                buffer.append((char) ch);
+                buf.append((char) c);
             }
 
-            String input = buffer.toString().trim();
+            String input = buf.toString().trim();
 
             if (input.equals("exit")) return;
 
