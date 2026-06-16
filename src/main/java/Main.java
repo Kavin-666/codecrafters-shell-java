@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,16 +26,17 @@ class BuiltinCompleter implements Completer {
         
         boolean found = false;
         Set<String> addedCandidates = new HashSet<>();
+        List<String> allMatches = new ArrayList<>();
         
         // Check for builtin commands
         if ("echo".startsWith(word)) {
-            candidates.add(new Candidate("echo"));
+            allMatches.add("echo");
             addedCandidates.add("echo");
             found = true;
         }
         
         if ("exit".startsWith(word)) {
-            candidates.add(new Candidate("exit"));
+            allMatches.add("exit");
             addedCandidates.add("exit");
             found = true;
         }
@@ -53,7 +55,7 @@ class BuiltinCompleter implements Completer {
                                 String fileName = file.getName();
                                 if (fileName.startsWith(word) && file.isFile() && file.canExecute()) {
                                     if (!addedCandidates.contains(fileName)) {
-                                        candidates.add(new Candidate(fileName));
+                                        allMatches.add(fileName);
                                         addedCandidates.add(fileName);
                                         found = true;
                                     }
@@ -65,6 +67,14 @@ class BuiltinCompleter implements Completer {
                     // Ignore directories that can't be read
                 }
             }
+        }
+        
+        // Sort matches alphabetically
+        Collections.sort(allMatches);
+        
+        // Add sorted candidates
+        for (String match : allMatches) {
+            candidates.add(new Candidate(match));
         }
         
         // If no match found and user typed something, print bell
@@ -151,7 +161,13 @@ public class Main {
                 .terminal(terminal)
                 .parser(parser)
                 .completer(new BuiltinCompleter())
+                .option(LineReader.Option.LIST_PACKED, true)
+                .option(LineReader.Option.AUTO_FRESH_LINE, true)
                 .build();
+        
+        // Set completion behavior for multiple matches
+        lineReader.setVariable(LineReader.COMPLETION_STYLE, "list");
+        lineReader.setVariable(LineReader.BELL_STYLE, "audible");
 
         while (true) {
             String input;
