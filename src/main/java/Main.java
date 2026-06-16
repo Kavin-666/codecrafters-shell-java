@@ -428,39 +428,40 @@ public class Main {
                     if (cmd.equals("jobs")) {
                         // jobs builtin registered — empty implementation for this stage
                     } else {
-                    String execPath = getExecutablePath(cmd);
-                    if (execPath != null) {
-                        try {
-                            ProcessBuilder pb = new ProcessBuilder(parts);
-                            pb.directory(new File(System.getProperty("user.dir")));
-                            
-                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
-                            if (redirectFile != null) {
-                                if (appendOut) {
-                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectFile)));
+                        String execPath = getExecutablePath(cmd);
+                        if (execPath != null) {
+                            try {
+                                ProcessBuilder pb = new ProcessBuilder(parts);
+                                pb.directory(new File(System.getProperty("user.dir")));
+
+                                pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                                if (redirectFile != null) {
+                                    if (appendOut) {
+                                        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectFile)));
+                                    } else {
+                                        pb.redirectOutput(new File(redirectFile));
+                                    }
                                 } else {
-                                    pb.redirectOutput(new File(redirectFile));
+                                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                                 }
-                            } else {
-                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-                            }
-                            if (redirectErrorFile != null) {
-                                if (appendErr) {
-                                    pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErrorFile)));
+                                if (redirectErrorFile != null) {
+                                    if (appendErr) {
+                                        pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErrorFile)));
+                                    } else {
+                                        pb.redirectError(new File(redirectErrorFile));
+                                    }
                                 } else {
-                                    pb.redirectError(new File(redirectErrorFile));
+                                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                                 }
-                            } else {
-                                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                                Process p = pb.start();
+                                p.waitFor();
+                            } catch (Exception e) {
+                                originalOut.println(e.getMessage());
                             }
-                            
-                            Process p = pb.start();
-                            p.waitFor();
-                        } catch (Exception e) {
-                            originalOut.println(e.getMessage());
+                        } else {
+                            originalOut.println(cmd + ": command not found");
                         }
-                    } else {
-                        originalOut.println(cmd + ": command not found");
                     }
                 }
             } finally {
