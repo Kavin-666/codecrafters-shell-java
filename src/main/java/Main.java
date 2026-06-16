@@ -94,7 +94,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
-        Path currentDir = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+        Path cwd = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
 
         while (true) {
 
@@ -111,7 +111,8 @@ public class Main {
 
             String outFile = null;
             String errFile = null;
-            boolean append = false;
+            boolean appendOut = false;
+            boolean appendErr = false;
 
             List<String> clean = new ArrayList<>();
 
@@ -121,20 +122,28 @@ public class Main {
 
                 if (t.equals(">") || t.equals("1>")) {
                     outFile = tokens.get(i + 1);
-                    append = false;
+                    appendOut = false;
                     i++;
                     continue;
                 }
 
                 if (t.equals(">>") || t.equals("1>>")) {
                     outFile = tokens.get(i + 1);
-                    append = true;
+                    appendOut = true;
                     i++;
                     continue;
                 }
 
                 if (t.equals("2>")) {
                     errFile = tokens.get(i + 1);
+                    appendErr = false;
+                    i++;
+                    continue;
+                }
+
+                if (t.equals("2>>")) {
+                    errFile = tokens.get(i + 1);
+                    appendErr = true;
                     i++;
                     continue;
                 }
@@ -151,12 +160,12 @@ public class Main {
             try {
 
                 if (outFile != null) {
-                    fileOut = new PrintStream(new FileOutputStream(outFile, append));
+                    fileOut = new PrintStream(new FileOutputStream(outFile, appendOut));
                     System.setOut(fileOut);
                 }
 
                 if (errFile != null) {
-                    fileErr = new PrintStream(new FileOutputStream(errFile));
+                    fileErr = new PrintStream(new FileOutputStream(errFile, appendErr));
                     System.setErr(fileErr);
                 }
 
@@ -172,7 +181,7 @@ public class Main {
                 }
 
                 else if (command.equals("pwd")) {
-                    System.out.println(currentDir);
+                    System.out.println(cwd);
                 }
 
                 else if (command.equals("cd")) {
@@ -185,13 +194,13 @@ public class Main {
                     } else if (Paths.get(target).isAbsolute()) {
                         newPath = Paths.get(target);
                     } else {
-                        newPath = currentDir.resolve(target);
+                        newPath = cwd.resolve(target);
                     }
 
                     newPath = newPath.normalize();
 
                     if (Files.exists(newPath) && Files.isDirectory(newPath)) {
-                        currentDir = newPath;
+                        cwd = newPath;
                     } else {
                         System.setOut(originalOut);
                         System.out.println("cd: " + target + ": No such file or directory");
@@ -226,7 +235,7 @@ public class Main {
                     }
 
                     ProcessBuilder pb = new ProcessBuilder(clean);
-                    pb.directory(currentDir.toFile());
+                    pb.directory(cwd.toFile());
 
                     Process p = pb.start();
 
