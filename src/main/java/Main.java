@@ -448,8 +448,15 @@ public class Main {
                     }
                 } else {
                     if (cmd.equals("jobs")) {
-                        for (Job job : backgroundJobs) {
-                            System.out.printf("[%d]+  %-24s%s\n", job.id, job.status, job.command);
+                        for (int i = 0; i < backgroundJobs.size(); i++) {
+                            Job job = backgroundJobs.get(i);
+                            char marker = ' ';
+                            if (i == backgroundJobs.size() - 1) {
+                                marker = '+';
+                            } else if (i == backgroundJobs.size() - 2) {
+                                marker = '-';
+                            }
+                            System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, job.status, job.command);
                         }
                     } else {
                         String execPath = getExecutablePath(cmd);
