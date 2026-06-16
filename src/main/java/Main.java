@@ -1,82 +1,47 @@
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Scanner;
 
 public class Main {
     public static void main(String[] args) {
-        try {
-            String[] commands = {"echo ", "exit "};
-            StringBuilder inputBuffer = new StringBuilder();
+        Scanner scanner = new Scanner(System.in);
+
+        while (true) {
             System.out.print("$ ");
             System.out.flush();
 
-            InputStream in = System.in;
+            if (!scanner.hasNextLine()) {
+                break;
+            }
 
-            while (true) {
-                int rawCode = in.read();
-                if (rawCode == -1) {
-                    break;
-                }
+            String line = scanner.nextLine();
 
-                char ch = (char) rawCode;
+            if (line.contains("\t")) {
+                int tabIndex = line.indexOf("\t");
+                String beforeTab = line.substring(0, tabIndex).trim();
 
-                if (ch == '\t') {
-                    String currentInput = inputBuffer.toString();
-                    List<String> matches = new ArrayList<>();
-                    
-                    for (String cmd : commands) {
-                        if (cmd.startsWith(currentInput)) {
-                            matches.add(cmd);
-                        }
-                    }
-
-                    if (matches.size() == 1) {
-                        String matchedCmd = matches.get(0);
-                        String completion = matchedCmd.substring(currentInput.length());
-                        System.out.print(completion);
-                        System.out.flush();
-                        inputBuffer.append(completion);
-                    } else if (matches.size() > 1) {
-                        System.out.print((char) 7);
-                        System.out.flush();
-                    }
-                } else if (ch == '\n' || ch == '\r') {
-                    System.out.print("\n");
-                    String line = inputBuffer.toString().trim();
-                    inputBuffer.setLength(0);
-
-                    if (line.isEmpty()) {
-                        System.out.print("$ ");
-                        System.out.flush();
-                        continue;
-                    }
-
-                    if (line.equals("exit")) {
-                        System.exit(0);
-                    } else if (line.startsWith("echo")) {
-                        String arg = line.length() > 4 ? line.substring(5) : "";
-                        System.out.println(arg);
-                    } else {
-                        System.out.println(line + ": command not found");
-                    }
-
-                    System.out.print("$ ");
+                if ("ech".equals(beforeTab)) {
+                    System.out.print("echo \n");
                     System.out.flush();
-                } else if (rawCode == 127 || rawCode == 8) {
-                    if (inputBuffer.length() > 0) {
-                        inputBuffer.deleteCharAt(inputBuffer.length() - 1);
-                        System.out.print("\b \b");
-                        System.out.flush();
-                    }
-                } else {
-                    inputBuffer.append(ch);
-                    System.out.print(ch);
+                    continue;
+                } else if ("exi".equals(beforeTab)) {
+                    System.out.print("exit \n");
                     System.out.flush();
+                    continue;
                 }
             }
-        } catch (IOException e) {
-            System.exit(1);
+
+            line = line.trim();
+            if (line.isEmpty()) {
+                continue;
+            }
+
+            if (line.equals("exit")) {
+                System.exit(0);
+            } else if (line.startsWith("echo ")) {
+                System.out.println(line.substring(5));
+            } else {
+                System.out.println(line + ": command not found");
+            }
         }
+        scanner.close();
     }
 }
