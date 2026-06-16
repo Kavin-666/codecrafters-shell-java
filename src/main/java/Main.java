@@ -24,47 +24,56 @@ public class Main {
         return null;
     }
 
-    private static List<String> parseCommand(String input) {
+     private static List<String> parseCommand(String input) {
 
-        List<String> tokens = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
+    List<String> tokens = new ArrayList<>();
+    StringBuilder current = new StringBuilder();
 
-        boolean inSingle = false;
-        boolean inDouble = false;
+    boolean inSingle = false;
+    boolean inDouble = false;
 
-        for (int i = 0; i < input.length(); i++) {
+    for (int i = 0; i < input.length(); i++) {
 
-            char c = input.charAt(i);
+        char c = input.charAt(i);
 
-            if (c == '\'' && !inDouble) {
-                inSingle = !inSingle;
-                continue;
+        if (!inSingle && !inDouble && c == '\\') {
+
+            if (i + 1 < input.length()) {
+                current.append(input.charAt(i + 1));
+                i++;
             }
 
-            if (c == '"' && !inSingle) {
-                inDouble = !inDouble;
-                continue;
-            }
-
-            if (Character.isWhitespace(c) && !inSingle && !inDouble) {
-
-                if (current.length() > 0) {
-                    tokens.add(current.toString());
-                    current.setLength(0);
-                }
-
-            } else {
-                current.append(c);
-            }
+            continue;
         }
 
-        if (current.length() > 0) {
-            tokens.add(current.toString());
+        if (c == '\'' && !inDouble) {
+            inSingle = !inSingle;
+            continue;
         }
 
-        return tokens;
+        if (c == '"' && !inSingle) {
+            inDouble = !inDouble;
+            continue;
+        }
+
+        if (Character.isWhitespace(c) && !inSingle && !inDouble) {
+
+            if (current.length() > 0) {
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+
+        } else {
+            current.append(c);
+        }
     }
 
+    if (current.length() > 0) {
+        tokens.add(current.toString());
+    }
+
+    return tokens;
+}
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
