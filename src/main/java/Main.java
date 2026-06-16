@@ -24,6 +24,38 @@ public class Main {
         return null;
     }
 
+    private static List<String> parseCommand(String input) {
+
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+            } else if (Character.isWhitespace(c) && !inSingleQuotes) {
+
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens;
+    }
+
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
@@ -43,8 +75,9 @@ public class Main {
                 continue;
             }
 
-            String[] tokens = input.split(" ");
-            String command = tokens[0];
+            List<String> tokens = parseCommand(input);
+
+            String command = tokens.get(0);
 
             // exit
             if (command.equals("exit")) {
@@ -53,8 +86,11 @@ public class Main {
 
             // echo
             else if (command.equals("echo")) {
-                if (input.length() > 5) {
-                    System.out.println(input.substring(5));
+
+                if (tokens.size() > 1) {
+                    System.out.println(
+                            String.join(" ",
+                                    tokens.subList(1, tokens.size())));
                 } else {
                     System.out.println();
                 }
@@ -68,11 +104,11 @@ public class Main {
             // cd
             else if (command.equals("cd")) {
 
-                if (tokens.length < 2) {
+                if (tokens.size() < 2) {
                     continue;
                 }
 
-                String target = tokens[1];
+                String target = tokens.get(1);
                 Path newPath;
 
                 if (target.equals("~")) {
@@ -108,11 +144,11 @@ public class Main {
             // type
             else if (command.equals("type")) {
 
-                if (tokens.length < 2) {
+                if (tokens.size() < 2) {
                     continue;
                 }
 
-                String target = tokens[1];
+                String target = tokens.get(1);
 
                 if (target.equals("echo")
                         || target.equals("exit")
@@ -150,8 +186,11 @@ public class Main {
                     continue;
                 }
 
+                List<String> commandArgs =
+                        new ArrayList<>(tokens);
+
                 ProcessBuilder pb =
-                        new ProcessBuilder(tokens);
+                        new ProcessBuilder(commandArgs);
 
                 pb.directory(currentDirectory.toFile());
                 pb.redirectErrorStream(true);
