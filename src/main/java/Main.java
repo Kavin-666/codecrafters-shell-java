@@ -66,21 +66,47 @@ class BuiltinCompleter implements Completer {
         // If completing an argument (wordIndex > 0), perform filename completion
         if (wordIndex > 0) {
             try {
-                File cwd = new File(System.getProperty("user.dir"));
-                File[] files = cwd.listFiles();
-                List<String> fileMatches = new ArrayList<>();
-                if (files != null) {
-                    for (File f : files) {
-                        if (f.isFile() && f.getName().startsWith(word)) {
-                            fileMatches.add(f.getName());
+                // Check for nested path (contains '/')
+                int lastSlash = word.lastIndexOf('/');
+                String dirPath = null;
+                String prefix = word;
+                if (lastSlash >= 0) {
+                    dirPath = word.substring(0, lastSlash + 1); // keep trailing /
+                    prefix = word.substring(lastSlash + 1);
+                }
+
+                File baseDir;
+                if (dirPath != null) {
+                    // resolve relative to current working directory
+                    File resolved = new File(System.getProperty("user.dir"), dirPath);
+                    baseDir = resolved;
+                } else {
+                    baseDir = new File(System.getProperty("user.dir"));
+                }
+
+                if (baseDir.exists() && baseDir.isDirectory()) {
+                    File[] files = baseDir.listFiles();
+                    List<String> fileMatches = new ArrayList<>();
+                    if (files != null) {
+                        for (File f : files) {
+                            if (f.getName().startsWith(prefix)) {
+                                fileMatches.add(f.getName());
+                            }
                         }
                     }
-                }
-                if (fileMatches.size() == 1) {
-                    // Single filename match: complete to filename (JLine will add space)
-                    candidates.add(new Candidate(fileMatches.get(0)));
-                } else if (fileMatches.isEmpty()) {
-                    // No filename matches: ring bell
+
+                    if (fileMatches.size() == 1) {
+                        String match = fileMatches.get(0);
+                        String completion = (dirPath != null ? dirPath : "") + match;
+                        // Single filename match: complete to filename (JLine will add space)
+                        candidates.add(new Candidate(completion));
+                    } else if (fileMatches.isEmpty()) {
+                        // No filename matches: ring bell
+                        System.out.print("\u0007");
+                        System.out.flush();
+                    }
+                } else {
+                    // directory doesn't exist: ring bell
                     System.out.print("\u0007");
                     System.out.flush();
                 }
