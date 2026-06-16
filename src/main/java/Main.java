@@ -107,26 +107,38 @@ class BuiltinCompleter implements Completer {
                             candidates.add(new Candidate(completion));
                         }
                     } else if (fileMatches.size() > 1) {
-                        // Multiple matches: follow the same behavior as command completion
-                        // First TAB: bell. Subsequent TABs: list matches and reprint prompt.
-                        List<String> names = new ArrayList<>();
+                        // Multiple matches: compute longest common prefix (LCP) of entry names
+                        List<String> rawNames = new ArrayList<>();
                         for (File f : fileMatches) {
-                            String n = f.getName();
-                            if (f.isDirectory()) n = n + "/";
-                            names.add(n);
+                            rawNames.add(f.getName());
                         }
-                        Collections.sort(names);
-                        if (matchCount == 0) {
-                            System.out.print("\u0007");
-                            System.out.flush();
-                            matchCount++;
+                        Collections.sort(rawNames);
+                        String lcp = findLongestCommonPrefix(rawNames);
+                        if (lcp.length() > prefix.length()) {
+                            // There's a longer common prefix: complete to LCP (no space or slash)
+                            String completion = (dirPath != null ? dirPath : "") + lcp;
+                            candidates.add(new Candidate(completion, completion, null, null, "", null, false));
                         } else {
-                            System.out.println();
-                            String listing = String.join("  ", names);
-                            System.out.println(listing);
-                            System.out.print("$ " + line.line());
-                            System.out.flush();
-                            matchCount++;
+                            // No longer LCP: bell on first TAB, list on subsequent TABs
+                            List<String> names = new ArrayList<>();
+                            for (File f : fileMatches) {
+                                String n = f.getName();
+                                if (f.isDirectory()) n = n + "/";
+                                names.add(n);
+                            }
+                            Collections.sort(names);
+                            if (matchCount == 0) {
+                                System.out.print("\u0007");
+                                System.out.flush();
+                                matchCount++;
+                            } else {
+                                System.out.println();
+                                String listing = String.join("  ", names);
+                                System.out.println(listing);
+                                System.out.print("$ " + line.line());
+                                System.out.flush();
+                                matchCount++;
+                            }
                         }
                     } else if (fileMatches.isEmpty()) {
                         // No filename matches: ring bell
