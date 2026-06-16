@@ -6,7 +6,6 @@ public class Main {
 
     private static String findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
-
         if (pathEnv == null) return null;
 
         for (String dir : pathEnv.split(File.pathSeparator)) {
@@ -34,7 +33,6 @@ public class Main {
 
                 if (c == '\\' && i + 1 < input.length()) {
                     char next = input.charAt(i + 1);
-
                     if (next == '"' || next == '\\') {
                         current.append(next);
                         i++;
@@ -79,57 +77,25 @@ public class Main {
             }
 
             if (Character.isWhitespace(c)) {
-
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
                 }
-
             } else {
                 current.append(c);
             }
         }
 
-        if (current.length() > 0) {
-            tokens.add(current.toString());
-        }
+        if (current.length() > 0) tokens.add(current.toString());
 
         return tokens;
-    }
-
-    private static String findRedirect(List<String> tokens) {
-
-        for (int i = 0; i < tokens.size(); i++) {
-            if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
-                return tokens.get(i + 1);
-            }
-        }
-
-        return null;
-    }
-
-    private static List<String> stripRedirect(List<String> tokens) {
-
-        List<String> res = new ArrayList<>();
-
-        for (int i = 0; i < tokens.size(); i++) {
-            if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
-                i++;
-                continue;
-            }
-            res.add(tokens.get(i));
-        }
-
-        return res;
     }
 
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
 
-        Path currentDirectory = Paths.get(System.getProperty("user.dir"))
-                .toAbsolutePath()
-                .normalize();
+        Path currentDir = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
 
         while (true) {
 
@@ -139,47 +105,72 @@ public class Main {
             if (input.isEmpty()) continue;
 
             List<String> tokens = parseCommand(input);
-
             if (tokens.isEmpty()) continue;
 
-            String redirectFile = findRedirect(tokens);
-            List<String> cleanTokens = stripRedirect(tokens);
+            String command = tokens.get(0);
 
-            String command = cleanTokens.get(0);
+            if (command.equals("exit")) break;
 
-            if (command.equals("exit")) {
-                break;
+            String outFile = null;
+            String errFile = null;
+
+            List<String> clean = new ArrayList<>();
+
+            for (int i = 0; i < tokens.size(); i++) {
+
+                if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
+                    outFile = tokens.get(i + 1);
+                    i++;
+                    continue;
+                }
+
+                if (tokens.get(i).equals("2>")) {
+                    errFile = tokens.get(i + 1);
+                    i++;
+                    continue;
+                }
+
+                clean.add(tokens.get(i));
             }
 
-            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
             PrintStream originalOut = System.out;
+            PrintStream originalErr = System.err;
+
             PrintStream fileOut = null;
+            PrintStream fileErr = null;
 
             try {
 
-                if (redirectFile != null) {
-                    fileOut = new PrintStream(new FileOutputStream(redirectFile));
+                if (outFile != null) {
+                    fileOut = new PrintStream(new FileOutputStream(outFile));
                     System.setOut(fileOut);
                 }
 
+                if (errFile != null) {
+                    fileErr = new PrintStream(new FileOutputStream(errFile));
+                    System.setErr(fileErr);
+                }
+
+                command = clean.get(0);
+
                 if (command.equals("echo")) {
 
-                    if (cleanTokens.size() > 1) {
-                        System.out.println(String.join(" ", cleanTokens.subList(1, cleanTokens.size())));
+                    if (clean.size() > 1) {
+                        System.out.println(String.join(" ", clean.subList(1, clean.size())));
                     } else {
                         System.out.println();
                     }
                 }
 
                 else if (command.equals("pwd")) {
-                    System.out.println(currentDirectory);
+                    System.out.println(currentDir);
                 }
 
                 else if (command.equals("cd")) {
 
-                    if (cleanTokens.size() < 2) continue;
+                    if (clean.size() < 2) continue;
 
-                    String target = cleanTokens.get(1);
+                    String target = clean.get(1);
                     Path newPath;
 
                     if (target.equals("~")) {
@@ -187,39 +178,30 @@ public class Main {
                     } else if (Paths.get(target).isAbsolute()) {
                         newPath = Paths.get(target);
                     } else {
-                        newPath = currentDirectory.resolve(target);
+                        newPath = currentDir.resolve(target);
                     }
 
                     newPath = newPath.normalize();
 
                     if (Files.exists(newPath) && Files.isDirectory(newPath)) {
-                        currentDirectory = newPath;
+                        currentDir = newPath;
                     } else {
                         System.setOut(originalOut);
                         System.out.println("cd: " + target + ": No such file or directory");
-                        if (fileOut != null) fileOut.close();
-                        continue;
                     }
                 }
 
                 else if (command.equals("type")) {
 
-                    if (cleanTokens.size() < 2) continue;
+                    if (clean.size() < 2) continue;
 
-                    String target = cleanTokens.get(1);
+                    String target = clean.get(1);
 
-                    if (target.equals("echo")
-                            || target.equals("exit")
-                            || target.equals("type")
-                            || target.equals("pwd")
-                            || target.equals("cd")) {
-
+                    if (target.equals("echo") || target.equals("exit") || target.equals("type")
+                            || target.equals("pwd") || target.equals("cd")) {
                         System.out.println(target + " is a shell builtin");
-
                     } else {
-
                         String exe = findExecutable(target);
-
                         if (exe != null) {
                             System.out.println(target + " is " + exe);
                         } else {
@@ -233,40 +215,39 @@ public class Main {
                     String exe = findExecutable(command);
 
                     if (exe == null) {
-                        System.setOut(originalOut);
-                        System.out.println(command + ": command not found");
-                        if (fileOut != null) fileOut.close();
+                        System.setErr(originalErr);
+                        System.err.println(command + ": command not found");
                         continue;
                     }
 
-                    ProcessBuilder pb = new ProcessBuilder(cleanTokens);
-                    pb.directory(currentDirectory.toFile());
-                    pb.redirectErrorStream(false);
+                    ProcessBuilder pb = new ProcessBuilder(clean);
+                    pb.directory(currentDir.toFile());
 
-                    Process process = pb.start();
+                    Process p = pb.start();
 
-                    BufferedReader br = new BufferedReader(
-                            new InputStreamReader(process.getInputStream()));
+                    BufferedReader out = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                    BufferedReader err = new BufferedReader(new InputStreamReader(p.getErrorStream()));
 
                     String line;
-                    while ((line = br.readLine()) != null) {
+
+                    while ((line = out.readLine()) != null) {
                         System.out.println(line);
                     }
 
-                    BufferedReader err = new BufferedReader(
-                            new InputStreamReader(process.getErrorStream()));
-
                     while ((line = err.readLine()) != null) {
-                        originalOut.println(line);
+                        System.err.println(line);
                     }
 
-                    process.waitFor();
+                    p.waitFor();
                 }
 
             } finally {
 
                 System.setOut(originalOut);
+                System.setErr(originalErr);
+
                 if (fileOut != null) fileOut.close();
+                if (fileErr != null) fileErr.close();
             }
         }
     }
