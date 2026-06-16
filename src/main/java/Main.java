@@ -116,8 +116,8 @@ class BuiltinCompleter implements Completer {
             String lcp = findLongestCommonPrefix(allMatches);
             if (!lcp.equals(word)) {
                 // LCP is different from current word, complete to it without space
-                // Using Candidate constructor with suffix parameter (no space)
-                candidates.add(new Candidate(lcp, lcp, null, null, "", false));
+                // Constructor: value, display, group, description, suffix, key, complete
+                candidates.add(new Candidate(lcp, lcp, null, null, "", null, false));
             } else {
                 // LCP equals current word, ring bell and show options on second TAB
                 if (matchCount == 0) {
