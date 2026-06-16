@@ -605,7 +605,11 @@ public class Main {
                             java.io.InputStream pOut = p.getInputStream();
                             
                             if (currentPreviousInput != null) {
-                                Thread pumpInput = new Thread(() -> pump(currentPreviousInput, pIn));
+                                Thread pumpInput = new Thread(() -> {
+                                    pump(currentPreviousInput, pIn);
+                                    try { pIn.close(); } catch(Exception e){}
+                                    try { currentPreviousInput.close(); } catch(Exception e){}
+                                });
                                 pumpInput.start();
                                 threads.add(pumpInput);
                             } else {
