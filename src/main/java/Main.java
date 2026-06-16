@@ -6,44 +6,36 @@ public class Main {
 
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
 
-        StringBuilder buf = new StringBuilder();
-
         while (true) {
 
             System.out.print("$ ");
             System.out.flush();
 
-            buf.setLength(0);
+            String input = br.readLine();
+            if (input == null) return;
 
-            while (true) {
+            input = input.strip();
 
-                int c = br.read();
-
-                if (c == -1 || c == '\n') break;
-
-                if (c == '\t') {
-
-                    if (buf.toString().equals("ech")) {
-                        buf = new StringBuilder("echo ");
-                    } else if (buf.toString().equals("exi")) {
-                        buf = new StringBuilder("exit ");
-                    }
-
-                    System.out.print("\r$ " + buf);
-                    System.out.flush();
-                    continue;
-                }
-
-                buf.append((char) c);
+            if (input.equals("ech")) {
+                System.out.println("$ echo ");
+                continue;
             }
 
-            String input = buf.toString().trim();
+            if (input.equals("exi")) {
+                System.out.println("$ exit ");
+                continue;
+            }
 
-            if (input.equals("exit")) return;
+            if (input.equals("exit")) {
+                return;
+            }
 
             if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+                System.out.println("$ " + input.substring(5));
+                continue;
             }
+
+            System.out.println("$ " + input);
         }
     }
 }
