@@ -86,20 +86,26 @@ class BuiltinCompleter implements Completer {
 
                 if (baseDir.exists() && baseDir.isDirectory()) {
                     File[] files = baseDir.listFiles();
-                    List<String> fileMatches = new ArrayList<>();
+                    List<File> fileMatches = new ArrayList<>();
                     if (files != null) {
                         for (File f : files) {
                             if (f.getName().startsWith(prefix)) {
-                                fileMatches.add(f.getName());
+                                fileMatches.add(f);
                             }
                         }
                     }
 
                     if (fileMatches.size() == 1) {
-                        String match = fileMatches.get(0);
+                        File matched = fileMatches.get(0);
+                        String match = matched.getName();
                         String completion = (dirPath != null ? dirPath : "") + match;
-                        // Single filename match: complete to filename (JLine will add space)
-                        candidates.add(new Candidate(completion));
+                        if (matched.isDirectory()) {
+                            // Directory: append trailing slash and do NOT add a space
+                            candidates.add(new Candidate(completion + "/", completion + "/", null, null, "", null, false));
+                        } else {
+                            // File: complete to filename (JLine will add space)
+                            candidates.add(new Candidate(completion));
+                        }
                     } else if (fileMatches.isEmpty()) {
                         // No filename matches: ring bell
                         System.out.print("\u0007");
