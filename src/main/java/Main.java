@@ -115,8 +115,9 @@ class BuiltinCompleter implements Completer {
             // Multiple matches: complete to longest common prefix
             String lcp = findLongestCommonPrefix(allMatches);
             if (!lcp.equals(word)) {
-                // LCP is different from current word, complete to it
-                candidates.add(new Candidate(lcp));
+                // LCP is different from current word, complete to it without space
+                // Using Candidate constructor with suffix parameter (no space)
+                candidates.add(new Candidate(lcp, lcp, null, null, "", false));
             } else {
                 // LCP equals current word, ring bell and show options on second TAB
                 if (matchCount == 0) {
@@ -133,7 +134,7 @@ class BuiltinCompleter implements Completer {
                 }
             }
         } else if (found && allMatches.size() == 1) {
-            // Single match: return with trailing space
+            // Single match: return as-is (JLine adds space automatically)
             candidates.add(new Candidate(allMatches.get(0)));
         }
     }
