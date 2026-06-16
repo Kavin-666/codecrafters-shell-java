@@ -18,10 +18,35 @@ import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 
-// Custom completer with state tracking for multiple matches
+// Custom completer with longest common prefix logic
 class BuiltinCompleter implements Completer {
     private String lastWord = null;
     private int matchCount = 0;
+    
+    private String findLongestCommonPrefix(List<String> matches) {
+        if (matches.isEmpty()) return "";
+        if (matches.size() == 1) return matches.get(0);
+        
+        String first = matches.get(0);
+        int minLength = first.length();
+        
+        // Find minimum length among all matches
+        for (String match : matches) {
+            minLength = Math.min(minLength, match.length());
+        }
+        
+        // Find the longest common prefix
+        for (int i = 0; i < minLength; i++) {
+            char c = first.charAt(i);
+            for (String match : matches) {
+                if (match.charAt(i) != c) {
+                    return first.substring(0, i);
+                }
+            }
+        }
+        
+        return first.substring(0, minLength);
+    }
     
     @Override
     public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
@@ -81,29 +106,34 @@ class BuiltinCompleter implements Completer {
         // Sort matches alphabetically
         Collections.sort(allMatches);
         
-        // Handle different cases
+        // Handle completions
         if (!found && !word.isEmpty()) {
             // No matches: ring bell
             System.out.print("\u0007");
             System.out.flush();
         } else if (found && allMatches.size() > 1) {
-            // Multiple matches: ring bell on first attempt, show list on second
-            if (matchCount == 0) {
-                // First TAB: ring bell, don't complete
-                System.out.print("\u0007");
-                System.out.flush();
-                matchCount++;
+            // Multiple matches: complete to longest common prefix
+            String lcp = findLongestCommonPrefix(allMatches);
+            if (!lcp.equals(word)) {
+                // LCP is different from current word, complete to it
+                candidates.add(new Candidate(lcp));
             } else {
-                // Second TAB or later: show list
-                System.out.println();
-                String listing = String.join("  ", allMatches);
-                System.out.println(listing);
-                System.out.print("$ " + word);
-                System.out.flush();
-                matchCount++;
+                // LCP equals current word, ring bell and show options on second TAB
+                if (matchCount == 0) {
+                    System.out.print("\u0007");
+                    System.out.flush();
+                    matchCount++;
+                } else {
+                    System.out.println();
+                    String listing = String.join("  ", allMatches);
+                    System.out.println(listing);
+                    System.out.print("$ " + word);
+                    System.out.flush();
+                    matchCount++;
+                }
             }
         } else if (found && allMatches.size() == 1) {
-            // Single match: return as candidate (will be auto-completed)
+            // Single match: return with trailing space
             candidates.add(new Candidate(allMatches.get(0)));
         }
     }
