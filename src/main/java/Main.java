@@ -94,7 +94,6 @@ public class Main {
     public static void main(String[] args) throws Exception {
 
         Scanner scanner = new Scanner(System.in);
-
         Path currentDir = Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
 
         while (true) {
@@ -108,29 +107,39 @@ public class Main {
             if (tokens.isEmpty()) continue;
 
             String command = tokens.get(0);
-
             if (command.equals("exit")) break;
 
             String outFile = null;
             String errFile = null;
+            boolean append = false;
 
             List<String> clean = new ArrayList<>();
 
             for (int i = 0; i < tokens.size(); i++) {
 
-                if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
+                String t = tokens.get(i);
+
+                if (t.equals(">") || t.equals("1>")) {
                     outFile = tokens.get(i + 1);
+                    append = false;
                     i++;
                     continue;
                 }
 
-                if (tokens.get(i).equals("2>")) {
+                if (t.equals(">>") || t.equals("1>>")) {
+                    outFile = tokens.get(i + 1);
+                    append = true;
+                    i++;
+                    continue;
+                }
+
+                if (t.equals("2>")) {
                     errFile = tokens.get(i + 1);
                     i++;
                     continue;
                 }
 
-                clean.add(tokens.get(i));
+                clean.add(t);
             }
 
             PrintStream originalOut = System.out;
@@ -142,7 +151,7 @@ public class Main {
             try {
 
                 if (outFile != null) {
-                    fileOut = new PrintStream(new FileOutputStream(outFile));
+                    fileOut = new PrintStream(new FileOutputStream(outFile, append));
                     System.setOut(fileOut);
                 }
 
@@ -168,8 +177,6 @@ public class Main {
 
                 else if (command.equals("cd")) {
 
-                    if (clean.size() < 2) continue;
-
                     String target = clean.get(1);
                     Path newPath;
 
@@ -193,12 +200,10 @@ public class Main {
 
                 else if (command.equals("type")) {
 
-                    if (clean.size() < 2) continue;
-
                     String target = clean.get(1);
 
-                    if (target.equals("echo") || target.equals("exit") || target.equals("type")
-                            || target.equals("pwd") || target.equals("cd")) {
+                    if (target.equals("echo") || target.equals("exit")
+                            || target.equals("type") || target.equals("pwd") || target.equals("cd")) {
                         System.out.println(target + " is a shell builtin");
                     } else {
                         String exe = findExecutable(target);
