@@ -6,12 +6,42 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jline.reader.Completer;
+import org.jline.reader.Candidate;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
-import org.jline.reader.impl.completer.StringsCompleter;
+import org.jline.reader.ParsedLine;
 import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
+
+// Custom completer for builtin commands
+class BuiltinCompleter implements Completer {
+    @Override
+    public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
+        String word = line.word();
+        
+        boolean found = false;
+        
+        // Check for echo command
+        if ("echo".startsWith(word)) {
+            candidates.add(new Candidate("echo "));
+            found = true;
+        }
+        
+        // Check for exit command
+        if ("exit".startsWith(word)) {
+            candidates.add(new Candidate("exit "));
+            found = true;
+        }
+        
+        // If no match found and user typed something, print bell
+        if (!found && !word.isEmpty()) {
+            System.out.print("\u0007");
+            System.out.flush();
+        }
+    }
+}
 
 public class Main {
 
@@ -88,7 +118,7 @@ public class Main {
         LineReader lineReader = LineReaderBuilder.builder()
                 .terminal(terminal)
                 .parser(parser)
-                .completer(new StringsCompleter("echo", "exit", "type", "pwd", "cd"))
+                .completer(new BuiltinCompleter())
                 .build();
 
         while (true) {
