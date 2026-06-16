@@ -4,7 +4,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.jline.reader.Completer;
 import org.jline.reader.Candidate;
@@ -15,24 +17,54 @@ import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 
-// Custom completer for builtin commands
+// Custom completer for builtin commands and PATH executables
 class BuiltinCompleter implements Completer {
     @Override
     public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
         String word = line.word();
         
         boolean found = false;
+        Set<String> addedCandidates = new HashSet<>();
         
-        // Check for echo command
+        // Check for builtin commands
         if ("echo".startsWith(word)) {
             candidates.add(new Candidate("echo"));
+            addedCandidates.add("echo");
             found = true;
         }
         
-        // Check for exit command
         if ("exit".startsWith(word)) {
             candidates.add(new Candidate("exit"));
+            addedCandidates.add("exit");
             found = true;
+        }
+        
+        // Check for executables in PATH
+        String pathEnv = System.getenv("PATH");
+        if (pathEnv != null) {
+            String[] paths = pathEnv.split(File.pathSeparator);
+            for (String p : paths) {
+                try {
+                    File dir = new File(p);
+                    if (dir.isDirectory()) {
+                        File[] files = dir.listFiles();
+                        if (files != null) {
+                            for (File file : files) {
+                                String fileName = file.getName();
+                                if (fileName.startsWith(word) && file.isFile() && file.canExecute()) {
+                                    if (!addedCandidates.contains(fileName)) {
+                                        candidates.add(new Candidate(fileName));
+                                        addedCandidates.add(fileName);
+                                        found = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    // Ignore directories that can't be read
+                }
+            }
         }
         
         // If no match found and user typed something, print bell
