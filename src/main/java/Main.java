@@ -329,6 +329,27 @@ public class Main {
                 .build();
 
         while (true) {
+            List<Job> autoDoneJobs = new ArrayList<>();
+            for (int i = 0; i < backgroundJobs.size(); i++) {
+                Job job = backgroundJobs.get(i);
+                if (!job.p.isAlive()) {
+                    job.status = "Done";
+                    String trimmed = job.command.trim();
+                    if (trimmed.endsWith("&")) {
+                        job.command = trimmed.substring(0, trimmed.length() - 1).trim();
+                    }
+                    char marker = ' ';
+                    if (i == backgroundJobs.size() - 1) {
+                        marker = '+';
+                    } else if (i == backgroundJobs.size() - 2) {
+                        marker = '-';
+                    }
+                    System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, job.status, job.command);
+                    autoDoneJobs.add(job);
+                }
+            }
+            backgroundJobs.removeAll(autoDoneJobs);
+
             String input;
             try {
                 input = lineReader.readLine("$ ");
