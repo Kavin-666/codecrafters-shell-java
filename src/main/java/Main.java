@@ -434,6 +434,81 @@ public class Main {
                 } catch (Exception e) {
                     originalOut.println("Error: " + e.getMessage());
                 }
+            }            List<List<String>> commandsParts = new ArrayList<>();
+            List<String> currentCmdParts = new ArrayList<>();
+            for (String part : parts) {
+                if (part.equals("|")) {
+                    commandsParts.add(currentCmdParts);
+                    currentCmdParts = new ArrayList<>();
+                } else {
+                    currentCmdParts.add(part);
+                }
+            }
+            if (!currentCmdParts.isEmpty()) {
+                commandsParts.add(currentCmdParts);
+            }
+
+            if (commandsParts.size() > 1) {
+                try {
+                    List<ProcessBuilder> builders = new ArrayList<>();
+                    for (int i = 0; i < commandsParts.size(); i++) {
+                        List<String> cmdParts = commandsParts.get(i);
+                        if (cmdParts.isEmpty()) continue;
+                        
+                        ProcessBuilder pb = new ProcessBuilder(cmdParts);
+                        pb.directory(new File(System.getProperty("user.dir")));
+                        
+                        if (i == 0) {
+                            pb.redirectInput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        if (i == commandsParts.size() - 1) {
+                            if (redirectFile != null) {
+                                if (appendOut) {
+                                    pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(redirectFile)));
+                                } else {
+                                    pb.redirectOutput(new File(redirectFile));
+                                }
+                            } else {
+                                pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            }
+                        }
+                        if (redirectErrorFile != null) {
+                            if (appendErr) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(redirectErrorFile)));
+                            } else {
+                                pb.redirectError(new File(redirectErrorFile));
+                            }
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        builders.add(pb);
+                    }
+                    
+                    if (builders.size() == commandsParts.size()) {
+                        List<Process> processes = ProcessBuilder.startPipeline(builders);
+                        Process lastProcess = processes.get(processes.size() - 1);
+                        
+                        if (isBackground) {
+                            long pid = lastProcess.pid();
+                            int jobId = 1;
+                            Set<Integer> usedIds = new HashSet<>();
+                            for (Job j : backgroundJobs) usedIds.add(j.id);
+                            while (usedIds.contains(jobId)) jobId++;
+                            backgroundJobs.add(new Job(jobId, pid, lastProcess, input, "Running"));
+                            backgroundJobs.sort((j1, j2) -> Integer.compare(j1.id, j2.id));
+                            originalOut.println("[" + jobId + "] " + pid);
+                        } else {
+                            for (Process p : processes) {
+                                p.waitFor();
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    originalOut.println(e.getMessage());
+                } finally {
+                    System.setOut(originalOut);
+                }
+                continue;
             }
 
             try {
