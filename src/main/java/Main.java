@@ -323,9 +323,6 @@ public class Main {
                 out.flush();
             }
         } catch (Exception e) {}
-        finally {
-            try { out.close(); } catch (Exception e) {}
-        }
     }
 
     private static List<String> parseInput(String input) {
