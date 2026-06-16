@@ -25,13 +25,13 @@ class BuiltinCompleter implements Completer {
         
         // Check for echo command
         if ("echo".startsWith(word)) {
-            candidates.add(new Candidate("echo "));
+            candidates.add(new Candidate("echo"));
             found = true;
         }
         
         // Check for exit command
         if ("exit".startsWith(word)) {
-            candidates.add(new Candidate("exit "));
+            candidates.add(new Candidate("exit"));
             found = true;
         }
         
