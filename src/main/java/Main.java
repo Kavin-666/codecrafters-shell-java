@@ -2,7 +2,7 @@ import java.io.*;
 
 public class Main {
 
-    private static String autocomplete(String input) {
+    private static String complete(String input) {
         if (input.equals("ech")) return "echo ";
         if (input.equals("exi")) return "exit ";
         return input;
@@ -22,11 +22,13 @@ public class Main {
             buffer.setLength(0);
 
             while (true) {
+
                 int ch = reader.read();
                 if (ch == -1 || ch == '\n') break;
 
                 if (ch == '\t') {
-                    buffer = new StringBuilder(autocomplete(buffer.toString()));
+
+                    buffer = new StringBuilder(complete(buffer.toString()));
 
                     System.out.print("\r$ " + buffer);
                     System.out.flush();
@@ -36,9 +38,9 @@ public class Main {
                 buffer.append((char) ch);
             }
 
-            String input = buffer.toString();
+            String input = buffer.toString().trim();
 
-            if (input.equals("exit")) break;
+            if (input.equals("exit")) return;
 
             if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
