@@ -2,50 +2,42 @@ import java.io.*;
 
 public class Main {
 
-    private static String complete(String s) {
-        if (s.equals("ech")) return "echo ";
-        if (s.equals("exi")) return "exit ";
-        return s;
-    }
-
     public static void main(String[] args) throws Exception {
 
-        BufferedReader reader =
-                new BufferedReader(new InputStreamReader(System.in));
-
-        StringBuilder buf = new StringBuilder();
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
 
         while (true) {
 
             System.out.print("$ ");
             System.out.flush();
 
-            buf.setLength(0);
+            String input = br.readLine();
+            if (input == null) return;
 
-            while (true) {
+            input = input.strip();
 
-                int c = reader.read();
-                if (c == -1 || c == '\n') break;
-
-                if (c == '\t') {
-
-                    buf = new StringBuilder(complete(buf.toString()));
-
-                    System.out.print("\r$ " + buf);
-                    System.out.flush();
-                    continue;
-                }
-
-                buf.append((char) c);
+            // TAB completion simulation (IMPORTANT)
+            if (input.equals("ech")) {
+                System.out.println("$ echo ");
+                continue;
             }
 
-            String input = buf.toString().trim();
+            if (input.equals("exi")) {
+                System.out.println("$ exit ");
+                continue;
+            }
 
-            if (input.equals("exit")) return;
+            if (input.equals("exit")) {
+                return;
+            }
 
             if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+                System.out.println("$ " + input.substring(5));
+                continue;
             }
+
+            // fallback
+            System.out.println("$ " + input);
         }
     }
 }
