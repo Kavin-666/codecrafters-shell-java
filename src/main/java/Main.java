@@ -6,16 +6,14 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jline.reader.LineReader;
+import org.jline.reader.LineReaderBuilder;
+import org.jline.reader.impl.completer.StringsCompleter;
+import org.jline.reader.impl.DefaultParser;
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
+
 public class Main {
-    private static String completeCommand(String partial) {
-        if ("echo".startsWith(partial)) {
-            return "echo ";
-        }
-        if ("exit".startsWith(partial)) {
-            return "exit ";
-        }
-        return partial;
-    }
 
     private static List<String> parseInput(String input) {
         List<String> args = new ArrayList<>();
@@ -84,28 +82,25 @@ public class Main {
     }
 
     public static void main(String[] args) throws Exception {
-        Scanner scanner = new Scanner(System.in);
+        Terminal terminal = TerminalBuilder.builder().system(true).build();
+        DefaultParser parser = new DefaultParser();
+        parser.setEscapeChars(new char[0]);
+        LineReader lineReader = LineReaderBuilder.builder()
+                .terminal(terminal)
+                .parser(parser)
+                .completer(new StringsCompleter("echo", "exit", "type", "pwd", "cd"))
+                .build();
 
         while (true) {
-            System.out.print("$ ");
-            System.out.flush();
-
             String input;
             try {
-                input = scanner.nextLine();
+                input = lineReader.readLine("$ ");
+            } catch (org.jline.reader.UserInterruptException | org.jline.reader.EndOfFileException e) {
+                break;
             } catch (Exception e) {
                 break;
             }
             if (input == null) break;
-            
-            // Handle tab completion (tester sends tab as character)
-            if (input.contains("\t")) {
-                String beforeTab = input.substring(0, input.indexOf("\t"));
-                String completed = completeCommand(beforeTab);
-                System.out.println(completed);
-                continue;
-            }
-
             List<String> parts = parseInput(input);
             if (parts.isEmpty()) continue;
             
