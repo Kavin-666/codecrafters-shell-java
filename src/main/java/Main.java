@@ -161,13 +161,7 @@ public class Main {
                 .terminal(terminal)
                 .parser(parser)
                 .completer(new BuiltinCompleter())
-                .option(LineReader.Option.LIST_PACKED, true)
-                .option(LineReader.Option.AUTO_FRESH_LINE, true)
                 .build();
-        
-        // Set completion behavior for multiple matches
-        lineReader.setVariable(LineReader.COMPLETION_STYLE, "list");
-        lineReader.setVariable(LineReader.BELL_STYLE, "audible");
 
         while (true) {
             String input;
