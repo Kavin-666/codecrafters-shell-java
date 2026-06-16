@@ -18,11 +18,20 @@ import org.jline.reader.impl.DefaultParser;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 
-// Custom completer for builtin commands and PATH executables
+// Custom completer with state tracking for multiple matches
 class BuiltinCompleter implements Completer {
+    private String lastWord = null;
+    private int matchCount = 0;
+    
     @Override
     public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
         String word = line.word();
+        
+        // If the word changed, reset the state
+        if (!word.equals(lastWord)) {
+            lastWord = word;
+            matchCount = 0;
+        }
         
         boolean found = false;
         Set<String> addedCandidates = new HashSet<>();
@@ -72,15 +81,30 @@ class BuiltinCompleter implements Completer {
         // Sort matches alphabetically
         Collections.sort(allMatches);
         
-        // Add sorted candidates
-        for (String match : allMatches) {
-            candidates.add(new Candidate(match));
-        }
-        
-        // If no match found and user typed something, print bell
+        // Handle different cases
         if (!found && !word.isEmpty()) {
+            // No matches: ring bell
             System.out.print("\u0007");
             System.out.flush();
+        } else if (found && allMatches.size() > 1) {
+            // Multiple matches: ring bell on first attempt, show list on second
+            if (matchCount == 0) {
+                // First TAB: ring bell, don't complete
+                System.out.print("\u0007");
+                System.out.flush();
+                matchCount++;
+            } else {
+                // Second TAB or later: show list
+                System.out.println();
+                String listing = String.join("  ", allMatches);
+                System.out.println(listing);
+                System.out.print("$ " + word);
+                System.out.flush();
+                matchCount++;
+            }
+        } else if (found && allMatches.size() == 1) {
+            // Single match: return as candidate (will be auto-completed)
+            candidates.add(new Candidate(allMatches.get(0)));
         }
     }
 }
