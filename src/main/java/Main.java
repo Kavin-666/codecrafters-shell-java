@@ -238,12 +238,14 @@ public class Main {
     static class Job {
         int id;
         long pid;
+        Process p;
         String command;
         String status;
 
-        public Job(int id, long pid, String command, String status) {
+        public Job(int id, long pid, Process p, String command, String status) {
             this.id = id;
             this.pid = pid;
+            this.p = p;
             this.command = command;
             this.status = status;
         }
@@ -448,6 +450,17 @@ public class Main {
                     }
                 } else {
                     if (cmd.equals("jobs")) {
+                        List<Job> doneJobs = new ArrayList<>();
+                        for (Job job : backgroundJobs) {
+                            if (!job.p.isAlive()) {
+                                job.status = "Done";
+                                String trimmed = job.command.trim();
+                                if (trimmed.endsWith("&")) {
+                                    job.command = trimmed.substring(0, trimmed.length() - 1).trim();
+                                }
+                                doneJobs.add(job);
+                            }
+                        }
                         for (int i = 0; i < backgroundJobs.size(); i++) {
                             Job job = backgroundJobs.get(i);
                             char marker = ' ';
@@ -458,6 +471,7 @@ public class Main {
                             }
                             System.out.printf("[%d]%c  %-24s%s\n", job.id, marker, job.status, job.command);
                         }
+                        backgroundJobs.removeAll(doneJobs);
                     } else {
                         String execPath = getExecutablePath(cmd);
                         if (execPath != null) {
@@ -489,8 +503,8 @@ public class Main {
                                 if (isBackground) {
                                     // Background job: print job number and PID, don't wait
                                     long pid = p.pid();
-                                    int jobId = backgroundJobs.size() + 1;
-                                    backgroundJobs.add(new Job(jobId, pid, input, "Running"));
+                                    int jobId = backgroundJobs.isEmpty() ? 1 : backgroundJobs.get(backgroundJobs.size() - 1).id + 1;
+                                    backgroundJobs.add(new Job(jobId, pid, p, input, "Running"));
                                     originalOut.println("[" + jobId + "] " + pid);
                                 } else {
                                     p.waitFor();
