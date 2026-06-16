@@ -1,63 +1,47 @@
 import java.io.*;
-import java.util.*;
 
 public class Main {
 
-    private static List<String> parseCommand(String input) {
-        List<String> tokens = new ArrayList<>();
-        StringBuilder current = new StringBuilder();
-
-        for (char c : input.toCharArray()) {
-            if (Character.isWhitespace(c)) {
-                if (current.length() > 0) {
-                    tokens.add(current.toString());
-                    current.setLength(0);
-                }
-            } else {
-                current.append(c);
-            }
-        }
-
-        if (current.length() > 0) tokens.add(current.toString());
-        return tokens;
+    private static String autocomplete(String input) {
+        if (input.equals("ech")) return "echo ";
+        if (input.equals("exi")) return "exit ";
+        return input;
     }
 
     public static void main(String[] args) throws Exception {
 
         BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
 
+        StringBuilder buffer = new StringBuilder();
+
         while (true) {
 
             System.out.print("$ ");
             System.out.flush();
 
-            String input = reader.readLine();
-            if (input == null) break;
+            buffer.setLength(0);
 
-            if (input.contains("\t")) {
-                if (input.startsWith("ech")) {
-                    System.out.println("$ echo ");
-                } else if (input.startsWith("exi")) {
-                    System.out.println("$ exit ");
-                } else {
-                    System.out.println("$ " + input);
+            while (true) {
+                int ch = reader.read();
+                if (ch == -1 || ch == '\n') break;
+
+                if (ch == '\t') {
+                    buffer = new StringBuilder(autocomplete(buffer.toString()));
+
+                    System.out.print("\r$ " + buffer);
+                    System.out.flush();
+                    continue;
                 }
-                continue;
+
+                buffer.append((char) ch);
             }
 
-            List<String> tokens = parseCommand(input);
-            if (tokens.isEmpty()) continue;
+            String input = buffer.toString();
 
-            String cmd = tokens.get(0);
+            if (input.equals("exit")) break;
 
-            if (cmd.equals("exit")) break;
-
-            else if (cmd.equals("echo")) {
-                if (tokens.size() > 1) {
-                    System.out.println(String.join(" ", tokens.subList(1, tokens.size())));
-                } else {
-                    System.out.println();
-                }
+            if (input.startsWith("echo ")) {
+                System.out.println(input.substring(5));
             }
         }
     }
