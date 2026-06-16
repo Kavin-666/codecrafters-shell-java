@@ -51,6 +51,7 @@ class BuiltinCompleter implements Completer {
     @Override
     public void complete(LineReader reader, ParsedLine line, List<Candidate> candidates) {
         String word = line.word();
+        int wordIndex = line.wordIndex();
         
         // If the word changed, reset the state
         if (!word.equals(lastWord)) {
@@ -62,6 +63,33 @@ class BuiltinCompleter implements Completer {
         Set<String> addedCandidates = new HashSet<>();
         List<String> allMatches = new ArrayList<>();
         
+        // If completing an argument (wordIndex > 0), perform filename completion
+        if (wordIndex > 0) {
+            try {
+                File cwd = new File(System.getProperty("user.dir"));
+                File[] files = cwd.listFiles();
+                List<String> fileMatches = new ArrayList<>();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f.isFile() && f.getName().startsWith(word)) {
+                            fileMatches.add(f.getName());
+                        }
+                    }
+                }
+                if (fileMatches.size() == 1) {
+                    // Single filename match: complete to filename (JLine will add space)
+                    candidates.add(new Candidate(fileMatches.get(0)));
+                } else if (fileMatches.isEmpty()) {
+                    // No filename matches: ring bell
+                    System.out.print("\u0007");
+                    System.out.flush();
+                }
+            } catch (Exception e) {
+                // ignore
+            }
+            return;
+        }
+
         // Check for builtin commands
         if ("echo".startsWith(word)) {
             allMatches.add("echo");
