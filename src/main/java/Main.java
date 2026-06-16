@@ -2,12 +2,6 @@ import java.io.*;
 
 public class Main {
 
-    private static String complete(String s) {
-        if ("ech".startsWith(s)) return "echo ";
-        if ("exi".startsWith(s)) return "exit ";
-        return s;
-    }
-
     public static void main(String[] args) throws Exception {
 
         BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
@@ -29,7 +23,11 @@ public class Main {
 
                 if (c == '\t') {
 
-                    buf = new StringBuilder(complete(buf.toString()));
+                    if (buf.toString().equals("ech")) {
+                        buf = new StringBuilder("echo ");
+                    } else if (buf.toString().equals("exi")) {
+                        buf = new StringBuilder("exit ");
+                    }
 
                     System.out.print("\r$ " + buf);
                     System.out.flush();
