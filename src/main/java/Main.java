@@ -414,7 +414,7 @@ public class Main {
                 } else if (cmd.equals("type")) {
                     if (parts.size() < 2) continue;
                     String typeCmd = parts.get(1);
-                    if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd")) {
+                    if (typeCmd.equals("echo") || typeCmd.equals("exit") || typeCmd.equals("type") || typeCmd.equals("pwd") || typeCmd.equals("cd") || typeCmd.equals("jobs")) {
                         System.out.println(typeCmd + " is a shell builtin");
                     } else {
                         String execPath = getExecutablePath(typeCmd);
@@ -425,6 +425,9 @@ public class Main {
                         }
                     }
                 } else {
+                    if (cmd.equals("jobs")) {
+                        // jobs builtin registered — empty implementation for this stage
+                    } else {
                     String execPath = getExecutablePath(cmd);
                     if (execPath != null) {
                         try {
