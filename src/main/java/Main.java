@@ -235,6 +235,20 @@ class BuiltinCompleter implements Completer {
 }
 
 public class Main {
+    static class Job {
+        int id;
+        long pid;
+        String command;
+        String status;
+
+        public Job(int id, long pid, String command, String status) {
+            this.id = id;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
+    }
+    private static List<Job> backgroundJobs = new ArrayList<>();
 
     private static List<String> parseInput(String input) {
         List<String> args = new ArrayList<>();
@@ -434,7 +448,9 @@ public class Main {
                     }
                 } else {
                     if (cmd.equals("jobs")) {
-                        // jobs builtin registered — empty implementation for this stage
+                        for (Job job : backgroundJobs) {
+                            System.out.printf("[%d]+  %-24s%s\n", job.id, job.status, job.command);
+                        }
                     } else {
                         String execPath = getExecutablePath(cmd);
                         if (execPath != null) {
@@ -466,7 +482,9 @@ public class Main {
                                 if (isBackground) {
                                     // Background job: print job number and PID, don't wait
                                     long pid = p.pid();
-                                    originalOut.println("[1] " + pid);
+                                    int jobId = backgroundJobs.size() + 1;
+                                    backgroundJobs.add(new Job(jobId, pid, input, "Running"));
+                                    originalOut.println("[" + jobId + "] " + pid);
                                 } else {
                                     p.waitFor();
                                 }
