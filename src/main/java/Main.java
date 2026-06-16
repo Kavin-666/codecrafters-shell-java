@@ -365,6 +365,14 @@ public class Main {
                 }
             }
             if (parts.isEmpty()) continue;
+            
+            // Check for & token (background job)
+            boolean isBackground = false;
+            if (!parts.isEmpty() && parts.get(parts.size() - 1).equals("&")) {
+                isBackground = true;
+                parts.remove(parts.size() - 1);
+            }
+            if (parts.isEmpty()) continue;
 
             java.io.PrintStream originalOut = System.out;
             if (redirectFile != null) {
@@ -455,7 +463,13 @@ public class Main {
                                 }
 
                                 Process p = pb.start();
-                                p.waitFor();
+                                if (isBackground) {
+                                    // Background job: print job number and PID, don't wait
+                                    long pid = p.pid();
+                                    originalOut.println("[1] " + pid);
+                                } else {
+                                    p.waitFor();
+                                }
                             } catch (Exception e) {
                                 originalOut.println(e.getMessage());
                             }
