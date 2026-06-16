@@ -1,50 +1,50 @@
-import java.io.*;
+import org.jline.reader.LineReader;
+import org.jline.reader.LineReaderBuilder;
+import org.jline.reader.impl.completer.StringsCompleter;
+import org.jline.terminal.Terminal;
+import org.jline.terminal.TerminalBuilder;
+
+import java.io.IOException;
 
 public class Main {
+    public static void main(String[] args) {
+        try {
+            Terminal terminal = TerminalBuilder.builder()
+                    .system(true)
+                    .build();
 
-    private static String complete(String s) {
-        if (s.equals("ech")) return "echo ";
-        if (s.equals("exi")) return "exit ";
-        return s;
-    }
+            StringsCompleter completer = new StringsCompleter("echo", "exit");
 
-    public static void main(String[] args) throws Exception {
-
-        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
-
-        StringBuilder buf = new StringBuilder();
-
-        while (true) {
-
-            System.out.print("$ ");
-            System.out.flush();
-
-            buf.setLength(0);
+            LineReader reader = LineReaderBuilder.builder()
+                    .terminal(terminal)
+                    .completer(completer)
+                    .build();
 
             while (true) {
+                String line;
+                try {
+                    line = reader.readLine("$ ");
+                } catch (org.jline.reader.UserInterruptException e) {
+                    continue;
+                } catch (org.jline.reader.EndOfFileException e) {
+                    break;
+                }
 
-                int c = br.read();
-
-                if (c == -1 || c == '\n') break;
-
-                if (c == '\t') {
-                    buf = new StringBuilder(complete(buf.toString()));
-
-                    System.out.print("\r$ " + buf);
-                    System.out.flush();
+                line = line.trim();
+                if (line.isEmpty()) {
                     continue;
                 }
 
-                buf.append((char) c);
+                if (line.startsWith("exit")) {
+                    break;
+                } else if (line.startsWith("echo ")) {
+                    System.out.println(line.substring(5));
+                } else {
+                    System.out.println(line + ": command not found");
+                }
             }
-
-            String input = buf.toString().trim();
-
-            if (input.equals("exit")) return;
-
-            if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
-            }
+        } catch (IOException e) {
+            e.printStackTrace();
         }
     }
 }
